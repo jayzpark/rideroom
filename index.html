@@ -1108,9 +1108,11 @@ async function startMap(C,onFail){
     const zoom=C.cat==='city'?17:C.cat==='alps'?15.2:16;
     let map;try{map=new maplibregl.Map({container:box,style:'https://tiles.openfreemap.org/styles/liberty',center:[p0[1],p0[0]],zoom,pitch:72,bearing:b0,maxPitch:85,interactive:false,attributionControl:{compact:true},fadeDuration:0})}catch(e){return fail('3D 지도를 열 수 없어요')}
     MAP={kind:'ml',map,R,b:b0,dd:S.dist,last:0,zoom,ok:false};
-    const to=setTimeout(()=>{if(MAP&&!MAP.ok)fail('지도 데이터를 받지 못했어요 (인터넷 연결 또는 이 화면의 보안 정책)')},12000);
+    /* 화면이 실제로 그려지는 시간만 세어 20초 안에 못 열면 포기 (화면 꺼짐·다른 탭에서는 기다림) */
+    let sec=0,tick=false;const me=MAP,beat=()=>{if(me.dead||me.ok)return;tick=true;requestAnimationFrame(beat)};requestAnimationFrame(beat);
+    const to=setInterval(()=>{if(me.dead||me.ok)return clearInterval(to);if(tick)sec++;tick=false;if(sec>=20){clearInterval(to);fail('지도 데이터를 받지 못했어요 (인터넷 연결 또는 이 화면의 보안 정책)')}},1000);
     map.on('error',e=>{if(MAP&&!MAP.ok&&/style|Failed to fetch|NetworkError/i.test(String(e&&e.error&&e.error.message||'')))fail('지도 데이터를 받지 못했어요')});
-    map.on('load',()=>{clearTimeout(to);if(!MAP||MAP.dead)return;MAP.ok=true;
+    map.on('load',()=>{clearInterval(to);if(!MAP||MAP.dead)return;MAP.ok=true;
       try{map.addSource('dem',{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:14});map.setTerrain({source:'dem',exaggeration:C.cat==='alps'?1.4:1.2})}catch(e){}
       try{map.setSky&&map.setSky({'sky-color':'#7db7e8','horizon-color':'#dbeaf5','fog-color':'#dbeaf5','sky-horizon-blend':.6,'horizon-fog-blend':.5,'fog-ground-blend':.3})}catch(e){}
       try{map.addSource('rt',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:R.pts.map(p=>[p[1],p[0]])}}});map.addLayer({id:'rt',type:'line',source:'rt',paint:{'line-color':'#ff5a3c','line-width':['interpolate',['linear'],['zoom'],12,3,18,14],'line-opacity':.55},layout:{'line-cap':'round','line-join':'round'}})}catch(e){}
@@ -1137,7 +1139,7 @@ let W3=null;
 async function startWorld(C,onFail){
   const box=$('#w3d');box.innerHTML='';box.classList.remove('hide');
   try{const R=await fetchRoute(C);if(!S)return;
-    const mod=await import('./world3d.js');if(!S)return;
+    const mod=await import(/github\.io$/.test(location.hostname)?'./world3d.js?v=20261219':'./world3d.js');if(!S)return;
     const w=await mod.createWorld(box,{id:C.id,cat:C.cat,pts:R.pts,km:C.km,color:HEX[S.rid],view:opt.view||'third',onMsg:m=>{if(S)banner(m,4000)},
       getState:()=>S?{dist:S.dist,spd:curSpd,paused:S.paused,cad:S.sim?+$('#r-cad').value:live.cad,ghosts:(S.ghosts||[]).map(g=>g.unit==='km'?{d:gVal(g,S.t),color:g.color}:{d:null})}:null});
     if(!S||S.co!==C){w.dispose();return}
