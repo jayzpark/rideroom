@@ -1,0 +1,12 @@
+tests/out/
+__pycache__/
+# 비밀 정보는 저장소에 올리지 않음
+.env
+.env.*
+*.key
+*.pem
+*.p12
+secrets/
+config.local.*
+*.local.json
+.claude/settings.local.json
