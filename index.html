@@ -6,9 +6,23 @@
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<script>/* 웹 주소(GitHub Pages)로 열 때만: 허용한 서버 외에는 코드 실행·데이터 전송을 막음. 새 외부 서버를 쓰면 여기에 추가 */
+if(/(^|\.)github\.io$|^localhost$/.test(location.hostname)){const m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content=[
+"default-src 'self'",
+"base-uri 'none'",
+"object-src 'none'",
+"form-action 'none'",
+"script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://unpkg.com/three@0.170.0/ https://unpkg.com/maplibre-gl@4.7.1/ https://esm.sh https://www.youtube.com https://s.ytimg.com https://maps.googleapis.com https://maps.gstatic.com",
+"style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/pretendard@1.3.9/ https://unpkg.com/maplibre-gl@4.7.1/ https://fonts.googleapis.com",
+"font-src 'self' data: https://cdn.jsdelivr.net/npm/pretendard@1.3.9/ https://fonts.gstatic.com",
+"img-src 'self' data: blob: https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/ https://*.ytimg.com https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.ggpht.com",
+"connect-src 'self' data: blob: https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/ https://routing.openstreetmap.de https://overpass-api.de https://overpass.kumi.systems https://*.googleapis.com https://*.gstatic.com https://*.google.com",
+"media-src 'self' blob:",
+"worker-src 'self' blob:",
+"frame-src https://www.youtube.com https://www.youtube-nocookie.com"].join('; ');document.head.appendChild(m)}</script>
 <title>라이드룸</title>
 <meta name="claude:search" content="두 사람이 함께 쓰는 실내자전거 운동 앱. 실제 경로·지형·건물로 만든 3D 월드를 내 라이더 뒤(3인칭)나 눈높이에서 달리고, 아이폰 같은 화면에 주간 목표 활동 링을 보여 줍니다. 블루투스(FTMS) 스마트 트레이너나 스핀바이크를 연결하고, 제주·시마나미·알프스·파리·뉴욕·교토·남산 등 23개 세계 명소 코스를 골라 유튜브 실사 영상, 내 영상 파일, 코스별 그래픽 풍경을 보며 페달을 밟으면 속도에 맞춰 화면이 흘러갑니다. 나이·성별·체중에 맞춘 ERG·경사·저항 훈련, FTP 테스트, 나만의 인터벌, 음성 코치와 주행 미션, KOM 구간 기록, 개인 최고기록, 레벨과 배지, 두 사람 대결과 팀 목표, 운동 후 칼로리 리포트를 제공합니다. Zwift나 Kinomap 같은 실내 라이딩 앱과 비슷합니다.">
-<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"},"integrity":{"https://unpkg.com/three@0.170.0/build/three.module.js":"sha384-GY5FqjttLCFRt/McQbyaVdCk2O1IQtOeX8Py6NfD89BIAsIyJFRl4UgSXrk2vXAk","https://unpkg.com/three@0.170.0/examples/jsm/objects/Sky.js":"sha384-wuDrkXs4/6ZP+utdQQ7XggxDVg1Lt50OuvF4p/Ac5chibUcyJqnBdJqACclm1Hea","https://unpkg.com/three@0.170.0/examples/jsm/objects/Water.js":"sha384-b2DK7E3v9WMsIsU4WKc6WEAO/EAEvFSOt75ibrQByZCGSlLFJPtsWHp5xFhvXkT+","https://unpkg.com/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js":"sha384-L+Ns9skCAqjab7aG8LH5VLknBCoENW7p37sOj39jnITwlWZFabWc29JwzgYf6ygy","https://unpkg.com/three@0.170.0/examples/jsm/postprocessing/RenderPass.js":"sha384-JBzMcXwTgF2e9tw3AU4+jg+nVDdl7hTHlT0C5qZVa/1DUUe/KIm4L3e2jorIH28/","https://unpkg.com/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js":"sha384-NLbvCtTvm5zjFCKW1mFWUjcnFLVOn258z3hKOAoYCXJ1DtQO54I+x5LPquFbIig+","https://unpkg.com/three@0.170.0/examples/jsm/postprocessing/OutputPass.js":"sha384-pAQ55aG4oXjA92n2goVLMWU14Ik/bNUs29MfxOM6meGyGzTJoFm7WxEU0D0SqsNI","https://unpkg.com/three@0.170.0/examples/jsm/postprocessing/ShaderPass.js":"sha384-zetU6HhR/vTtgSvnS9DE+GQPZhVT/ZOSLa/1+DSM6rkM9hvBgQWr9bCEosZt93ch","https://unpkg.com/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js":"sha384-wOjwauvHlJO7K6APr7FmMGH2nupQa3Ndzas9bJZhsAMOK055efJud8ns4aYmASKv","https://unpkg.com/three@0.170.0/examples/jsm/shaders/CopyShader.js":"sha384-kzVlcj2amFaRNIWZ5zE0PmIN+QTNWWvrgKk31S8N/7w0nf7Qq3xqxHRLbD2UPPSl","https://unpkg.com/three@0.170.0/examples/jsm/postprocessing/MaskPass.js":"sha384-SDM80tiGflO8UDV/QzR/mASjcc/+wF7KfRVFNHJUIPcTctwoPI8GoWVTlccZw7V4","https://unpkg.com/three@0.170.0/examples/jsm/postprocessing/Pass.js":"sha384-gSqIFh8vMmp1veyOysIS3KPVUl/A5JPefYvW4b89OeYeW0bwkrjN7qcC1h0XJK/K","https://unpkg.com/three@0.170.0/examples/jsm/shaders/LuminosityHighPassShader.js":"sha384-a6qrIDfNt1Ss7Z4VtgMalz9gq8H/Up3lSSf1Agc4HRaDMvNd9eP9k7DckAv5JxQF","https://unpkg.com/three@0.170.0/examples/jsm/shaders/OutputShader.js":"sha384-CdpJL3xlIkjJQAbzgyazSoOx+/oBcwUCsBVSU25SKy8/PEdYEn24U+4mnmx3R4YX"}}</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f3f5f6,#0c1318);--card:light-dark(#fff,#151f26);--ink:light-dark(#0c1318,#eef2f4);--mute:light-dark(#5b6872,#93a2ad);--line:light-dark(#dfe4e8,#24323c);--a:#ff5a3c;--b:#1b9d93;--ok:#2fb36b}
@@ -1070,8 +1084,9 @@ function miniSVG(R,w,h,kom,km,extra=''){
   return{P,svg:`<path d="${path(R.pts)}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="${path(R.pts)}" fill="none" stroke="#ff5a3c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${kom?`<path d="${path(seg(kom[0]/km,kom[1]/km))}" fill="none" stroke="#ffd166" stroke-width="5" stroke-linecap="round"/>`:''}<circle cx="${P(R.pts[0])[0]}" cy="${P(R.pts[0])[1]}" r="5" fill="#fff" stroke="#111" stroke-width="2"/>${extra}`}
 }
 /* 3D 지도 */
-const loadJS=src=>new Promise((res,rej)=>{if(document.querySelector('script[src="'+src+'"]'))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)});
-const loadCSS=href=>{if(document.querySelector('link[href="'+href+'"]'))return;const l=document.createElement('link');l.rel='stylesheet';l.href=href;document.head.appendChild(l)};
+const loadJS=src=>new Promise((res,rej)=>{if(document.querySelector('script[src="'+src+'"]'))return res();const s=document.createElement('script');SRI[src]&&(s.integrity=SRI[src],s.crossOrigin='anonymous');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)});
+const SRI={"https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js":"sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj","https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css":"sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V"};
+const loadCSS=href=>{if(document.querySelector('link[href="'+href+'"]'))return;const l=document.createElement('link');l.rel='stylesheet';if(SRI[href]){l.integrity=SRI[href];l.crossOrigin='anonymous'}l.href=href;document.head.appendChild(l)};
 let MAP=null,mapRaf=0;
 const ML='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl';
 async function startMap(C,onFail){

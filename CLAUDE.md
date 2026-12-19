@@ -9,6 +9,7 @@
 - **사용자 개인 정보(실명, 가족·거주·건강·직업 등 생활 정보, 실제 메일·전화번호, 실제 나이·체중)를 저장소에 쓰지 않는다.** 대화에서 알게 된 사정도 CLAUDE.md·커밋 메시지에 옮기지 않는다. 기능 설명은 일반적인 표현으로만.
 - 커밋 전 `python3 tests/check_secrets.py`를 실행해 통과해야 한다. 세션 시작 시 `git config core.hooksPath .githooks`로 커밋 훅을 켠다(커밋할 때 자동 검사). `.claude/settings.json`의 훅도 커밋·푸시 전에 같은 검사를 돌린다. GitHub에서도 푸시마다 `.github/workflows/secret-scan.yml`이 검사한다.
 - 사용자가 채팅에 키·비밀번호를 붙여 넣으면 파일에 쓰지 말고, 노출되었으니 해당 서비스에서 키를 폐기·재발급하라고 안내한다.
+- 웹 주소로 열 때 index.html 맨 위의 보안 정책(CSP)이 허용한 서버 외의 접속을 막는다. 새 외부 서버를 쓰면 그 목록에 추가하고, three.js·maplibre 버전을 바꾸면 importmap의 `integrity`와 `SRI` 해시도 새로 계산한다.
 - 강제 푸시(`git push --force`)는 사용자 확인 없이 하지 않는다.
 
 ## 배포·실행
