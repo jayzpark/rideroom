@@ -179,15 +179,17 @@ function slopeUV(g,k){const p=g.attributes.position,n=g.attributes.normal,u=g.at
 export async function createWorld(box,o){
   const msg=o.onMsg||(()=>{}),S=styleOf(o.id),rand=rng([...o.id].reduce((a,c)=>a*31+c.charCodeAt(0),7));
   const P=buildPath(o.pts),N=P.n,W=S.roadW,HW=W/2,SHO=HW+2.5;
-  const mobile=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent),HQ=!mobile&&o.quality!=='low';
+  /* 화질 단계 TQ: 0 가볍게(휴대폰) · 1 태블릿 · 2 PC. POST = 후처리(음영·대기·색 보정)와 물 반사 */
+  const ua=navigator.userAgent,touch=/Android|iPhone|iPad|Mobile/i.test(ua)||(navigator.maxTouchPoints>1&&/Macintosh|X11; Linux/.test(ua)),tablet=touch&&Math.min(screen.width||innerWidth,screen.height||innerHeight)>=600,
+    TQ=o.quality==='smooth'?0:!touch?2:o.quality==='high'||tablet?1:0,HQ=TQ>0,POST=TQ===2||(TQ===1&&o.quality==='high'),SHARP=o.quality!=='smooth',pk=(a,b,c)=>[a,b,c][TQ]; // SHARP: 고해상도 화면에서 또렷하게(가볍게를 고르면 끔)
   /* 사진 재질은 지도와 동시에 받기 시작한다 */
   const R3=await import('./real3d.js'+new URL(import.meta.url).search),facK=FACADE[o.id]||(S.roof==='gable'?'shutter':'plain'),tk=k=>k==='pine'&&FIR.has(o.id)?'fir':k,tKinds=new Set([...S.trees.map(t=>tk(t[0])),'broad']);
   const A={sky:R3.loadSky(SKY[o.id]||'kloofendal_48d_partly_cloudy_puresky',HQ?'2k':'1k'),gnd:R3.loadGround(HQ?1024:512),leaf:R3.leafAtlases(tKinds),asph:R3.photo('asphalt_04'),asphN:R3.photo('asphalt_04','nor_gl'),grav:R3.photo('gravel_floor_02'),bark:R3.photo(tKinds.has('fir')?'bark_brown_02':'bark_brown_02'),
     wall:R3.photo(facK==='brick'?'brick_wall_006':facK==='stone'||facK==='iron'?'sandstone_blocks_08':'painted_plaster_wall'),roof:R3.photo(S.roofs.some(c=>/^#[a-d]/.test(c))?'clay_roof_tiles_03':'grey_roof_tiles_02'),walk:R3.photo('concrete_pavement'),stone:S.wall?R3.photo('stone_wall_04'):null};
-  const RES=HQ?40:22,FL=SHO+200/RES*1.5; // 지형 격자와, 도로보다 높아지지 않는 옆 띠 폭
+  const RES=pk(22,30,40),FL=SHO+200/RES*1.5; // 지형 격자와, 도로보다 높아지지 않는 옆 띠 폭
   msg('3D 월드 만드는 중 · 실제 지형과 지도 받는 중…');
   let mnx=1e9,mxx=-1e9,mnz=1e9,mxz=-1e9;for(let i=0;i<N;i++){mnx=Math.min(mnx,P.xs[i]);mxx=Math.max(mxx,P.xs[i]);mnz=Math.min(mnz,P.zs[i]);mxz=Math.max(mxz,P.zs[i])}
-  const fw=Math.max(mxx-mnx,mxz-mnz)+18000,fx0=(mnx+mxx-fw)/2,fz0=(mnz+mxz-fw)/2;A.sat=R3.loadSat(P,fx0,fz0,fx0+fw,fz0+fw,HQ?4096:2048);
+  const fw=Math.max(mxx-mnx,mxz-mnz)+18000,fx0=(mnx+mxx-fw)/2,fz0=(mnz+mxz-fw)/2;A.sat=R3.loadSat(P,fx0,fz0,fx0+fw,fz0+fw,pk(2048,2048,4096));
   const bbOf=m=>{const a=P.toLL(mnx-m,mxz+m),b=P.toLL(mxx+m,mnz-m);return{s:a[0],w:a[1],n:b[0],e:b[1]}};
   const dem=new Dem(13),far=new Dem(10);
   const mapP=fetchMapData(P,S).catch(e=>{console.log('mapdata',e);return null});
@@ -239,22 +241,22 @@ export async function createWorld(box,o){
 
   /* ---------- 장면 ---------- */
   msg('3D 월드 만드는 중 · 풍경 배치 중…');await sleep(0);
-  const renderer=new THREE.WebGLRenderer({antialias:!mobile,powerPreference:'high-performance'});
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1,HQ?1.5:1));renderer.setSize(box.clientWidth||innerWidth,box.clientHeight||innerHeight);
+  const renderer=new THREE.WebGLRenderer({antialias:SHARP,powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,SHARP?1.5:1));renderer.setSize(box.clientWidth||innerWidth,box.clientHeight||innerHeight);
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.62;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   box.appendChild(renderer.domElement);renderer.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block';
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(68,(box.clientWidth||innerWidth)/(box.clientHeight||innerHeight),.3,40000);
   const maxA=renderer.capabilities.getMaxAnisotropy();
   /* 하늘과 빛: 실제로 찍은 HDR 하늘이 배경·간접광·반사를 모두 맡고, 해는 그 사진 속 해의 위치에 둔다 */
-  const az=Math.atan2(P.dz[0],P.dx[0])+1.15*(hash2(S.sun,N)<.5?-1:1),hdr=await A.sky,sunDir=new THREE.Vector3();let envRT=null,pm=null,haze=null;const sunCol=new THREE.Color();
+  const az=Math.atan2(P.dz[0],P.dx[0])+1.15*(hash2(S.sun,N)<.5?-1:1),hdr=await A.sky,sunDir=new THREE.Vector3();let fogM=null;let envRT=null,pm=null,haze=null;const sunCol=new THREE.Color();
   const sunL=new THREE.DirectionalLight(0xffffff,1);
   if(hdr){const K=R3.prepSky(hdr,az),gain=1.7/K.E;sunDir.copy(K.dir);scene.add(R3.skyDome(K.tex,gain));scene.environment=K.tex;scene.environmentIntensity=gain;renderer.toneMappingExposure=.92;
     sunCol.setRGB(1,.9,.74);sunL.intensity=5;scene.add(new THREE.HemisphereLight(0xfff4e6,0xe8d6bd,S.city?1.15:.6)); // 길·벽에서 되튀는 빛
-    haze=new THREE.Color(...K.hz).multiplyScalar(gain);const hl=(haze.r+haze.g+haze.b)/3;haze.lerp(new THREE.Color(hl*.86,hl*.98,hl*1.18),.45).multiplyScalar(.82);if(!HQ)scene.fog=new THREE.FogExp2(haze.clone(),.00007)}
+    haze=new THREE.Color(...K.hz).multiplyScalar(gain);const hl=(haze.r+haze.g+haze.b)/3;haze.lerp(new THREE.Color(hl*.86,hl*.98,hl*1.18),.45).multiplyScalar(.82);fogM=new THREE.FogExp2(haze.clone(),.00007);if(!POST)scene.fog=fogM}
   else{const el=THREE.MathUtils.degToRad(Math.max(24,S.sun*2));sunDir.set(Math.cos(el)*Math.cos(az),Math.sin(el),Math.cos(el)*Math.sin(az));const sky=new Sky();sky.scale.setScalar(45000);const su=sky.material.uniforms;su.turbidity.value=2.2;su.rayleigh.value=1.4;su.mieCoefficient.value=.004;su.mieDirectionalG.value=.82;su.sunPosition.value.copy(sunDir);scene.add(sky);
     pm=new THREE.PMREMGenerator(renderer);const ss=new THREE.Scene(),s2=new Sky();s2.scale.setScalar(1000);for(const k of['turbidity','rayleigh','mieCoefficient','mieDirectionalG'])s2.material.uniforms[k].value=su[k].value;s2.material.uniforms.sunPosition.value.copy(sunDir);ss.add(s2);envRT=pm.fromScene(ss);scene.environment=envRT.texture;scene.environmentIntensity=1;renderer.toneMappingExposure=.85;
     scene.fog=new THREE.FogExp2(S.haze,hasDem?.00006:.00014);sunCol.setRGB(1,.9,.76);sunL.intensity=3.6}
-  sunL.color.copy(sunCol);sunL.castShadow=true;const SMAP=HQ?4096:1536,SR=HQ?80:50;sunL.shadow.mapSize.set(SMAP,SMAP);{const c=sunL.shadow.camera;c.left=-SR;c.right=SR;c.top=SR;c.bottom=-SR;c.near=1;c.far=700}sunL.shadow.bias=-.0005;sunL.shadow.normalBias=.16;sunL.shadow.radius=2;scene.add(sunL,sunL.target);
+  sunL.color.copy(sunCol);sunL.castShadow=true;const SMAP=pk(1536,2048,4096),SR=pk(50,60,80);sunL.shadow.mapSize.set(SMAP,SMAP);{const c=sunL.shadow.camera;c.left=-SR;c.right=SR;c.top=SR;c.bottom=-SR;c.near=1;c.far=700}sunL.shadow.bias=-.0005;sunL.shadow.normalBias=.16;sunL.shadow.radius=2;scene.add(sunL,sunL.target);
   /* 그림자 격자를 한 칸 단위로만 옮겨 가장자리가 떨리지 않게 */
   const shX=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),sunDir).normalize(),shY=new THREE.Vector3().crossVectors(sunDir,shX),shP=new THREE.Vector3(),TXL=SR*2/SMAP;
   const aimSun=(x,y,z)=>{shP.set(x,y,z);const a=shP.dot(shX),b=shP.dot(shY);shP.addScaledVector(shX,Math.round(a/TXL)*TXL-a).addScaledVector(shY,Math.round(b/TXL)*TXL-b);sunL.target.position.copy(shP);sunL.position.copy(shP).addScaledVector(sunDir,350)};
@@ -279,16 +281,16 @@ export async function createWorld(box,o){
     for(const key of chunks){const [cx,cz]=key.split(',').map(Number),g=new THREE.PlaneGeometry(CH,CH,RES,RES),h=HG.get(key);g.rotateX(-Math.PI/2);g.translate((cx+.5)*CH,0,(cz+.5)*CH);
       const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,h[i]);g.computeVertexNormals();setW(g,GC.get(key));geos.push(g)}
     const m=new THREE.Mesh(mergeGeometries(geos),groundMat);m.receiveShadow=true;scene.add(m);
-    const FR=HQ?300:150,fg=new THREE.PlaneGeometry(fw,fw,FR,FR);fg.rotateX(-Math.PI/2);fg.translate((mnx+mxx)/2,0,(mnz+mxz)/2);
+    const FR=pk(150,200,300),fg=new THREE.PlaneGeometry(fw,fw,FR,FR);fg.rotateX(-Math.PI/2);fg.translate((mnx+mxx)/2,0,(mnz+mxz)/2);
     const fp=fg.attributes.position;for(let i=0;i<fp.count;i++){const x=fp.getX(i),z=fp.getZ(i),q=coarse.near(x,z,1100);let h=farH(x,z);const w=mask?waterAt(x,z):null;if(w!=null)h=Math.min(h,w-2);if(q&&q.d<1000){h-=9*sstep((900-q.d)/300);if(q.d<330)h=Math.min(h,rh[Math.min(N-1,q.i*10)]-30)-10}fp.setY(i,h)}
     fg.computeVertexNormals();setW(fg);scene.add(new THREE.Mesh(fg,groundMat))}
   /* 물 표면 */
   const waters=[];let wNear=true;const wn=R3.waterNormals();
-  const mkWater=(geo,y,colr,reflect)=>{let m;if(reflect&&HQ){m=new Water(geo,{textureWidth:512,textureHeight:512,waterNormals:wn,sunDirection:sunDir.clone(),sunColor:sunCol,waterColor:colr,distortionScale:2.6,fog:!!scene.fog});m.material.uniforms.size.value=1.6;
+  const mkWater=(geo,y,colr,reflect)=>{let m;if(reflect&&POST){m=new Water(geo,{textureWidth:touch?256:512,textureHeight:touch?256:512,waterNormals:wn,sunDirection:sunDir.clone(),sunColor:sunCol,waterColor:colr,distortionScale:2.6,fog:!!scene.fog});m.material.uniforms.size.value=1.6;
       {const f=m.onBeforeRender;let k=0;m.onBeforeRender=(...a)=>{if(k++%(wNear?2:10)===0)f(...a)}} // 반사는 격 프레임으로, 물이 멀면 더 드물게
       /* 실제 물처럼: 내려다보면 물빛, 비스듬히 보면 하늘이 비치게 */
       m.material.fragmentShader=m.material.fragmentShader.replace('float rf0 = 0.3;','float rf0 = 0.03;').replace('vec3( 0.1 ) + reflectionSample * 0.9','reflectionSample * 0.7').replace('pow( ( 1.0 - theta ), 5.0 );','min( 0.78, pow( ( 1.0 - theta ), 5.0 ) );').replace('max( 0.0, dot( surfaceNormal, eyeDirection ) ) * waterColor','( 0.35 + 0.65 * max( 0.0, dot( surfaceNormal, eyeDirection ) ) ) * waterColor')}
-    else m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:colr,roughness:.08,metalness:.35,envMapIntensity:1.2}));m.rotation.x=-Math.PI/2;m.position.y=y;scene.add(m);waters.push(m)};
+    else m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:colr,roughness:.12,metalness:0,envMapIntensity:.5}));m.rotation.x=-Math.PI/2;m.position.y=y;scene.add(m);waters.push(m)};
   if(seaL!=null){const g=new THREE.PlaneGeometry(80000,80000);g.translate((mnx+mxx)/2,-(mnz+mxz)/2,0);mkWater(g,seaL,0x0a4a60,true)}
   if(lakeL!=null){if(lakePolys.length){const shapes=[];for(const pg of lakePolys){const sh=new THREE.Shape(pg[0].map(v=>new THREE.Vector2(v[0],-v[1])));for(const h of pg.slice(1))sh.holes.push(new THREE.Path(h.map(v=>new THREE.Vector2(v[0],-v[1]))));shapes.push(sh)}
       try{mkWater(new THREE.ShapeGeometry(shapes),lakeL,0x0f3436,seaL==null)}catch(e){console.log(e)}}
@@ -415,25 +417,25 @@ export async function createWorld(box,o){
   msg('3D 월드 만드는 중 · 나무와 풀 심는 중…');await sleep(0);
   const atl=await A.leaf,barkT=R3.photoTex(await A.bark,true,1,1)||R3.tintSet(null,{size:256}).map,T_=[],tX=[],tZ=[],near={value:0},tEye={value:new THREE.Vector3(1e9,0,0)};let treeN=0;
   const wood=(x,z)=>mask&&mask.at(x,z,1)>100,park=(x,z)=>mask&&mask.at(x,z,2)>100;
-  {const total=Math.min(HQ?16000:4500,Math.round(S.treeN*P.len/1000*(mask?3.2:1.4))),per={bush:[]};let acc=0;const ret={},hit=(x,z,p)=>bSrc==='style'?bIdx.near(x,z,12):bIdx.inside(x,z,p);for(const [k] of S.trees)per[tk(k)]=[];
+  {const total=Math.min(pk(4500,9000,16000),Math.round(S.treeN*P.len/1000*(mask?3.2:1.4))),per={bush:[]};let acc=0;const ret={},hit=(x,z,p)=>bSrc==='style'?bIdx.near(x,z,12):bIdx.inside(x,z,p);for(const [k] of S.trees)per[tk(k)]=[];
     for(let t=0;t<total*4&&acc<total;t++){const i=Math.floor(rand()*N),sd=rand()<.5?-1:1,off=SHO+2.5+Math.pow(rand(),1.4)*380,x=P.xs[i]-P.dz[i]*off*sd+(rand()-.5)*8,z=P.zs[i]+P.dx[i]*off*sd+(rand()-.5)*8;
       if(mask){const pr=wood(x,z)?1:park(x,z)?.4:(S.city?.03:.16+.3*sstep((fbm(x/90,z/90)-.5)*5));if(rand()>pr)continue}
       groundH(x,z,ret);if(ret.d<SHO+2.2||ret.w!=null)continue;const y=meshH(x,z);if(refL!=null&&y<refL+1)continue;if(y>Math.min(S.snow-100,2100))continue;if(hit(x,z,3))continue;
       let r=rand(),kind=S.trees[0][0];for(const [k,w] of S.trees){if(r<w){kind=k;break}r-=w}per[tk(kind)].push([x,y,z]);acc++}
     if(S.city){for(let i=0;i<N;i+=Math.round(12/STEP))if(!bridge[i]&&!tun[i])for(const sd of[-1,1]){const off=HW+2.4,x=P.xs[i]-P.dz[i]*off*sd,z=P.zs[i]+P.dx[i]*off*sd;if(bIdx.inside(x,z,1.5))continue;(per.broad||(per.broad=[])).push([x,rh[i]+.18,z])}}
-    else for(let t=0,n=Math.min(HQ?5000:1200,Math.round(P.len*.45));t<n;t++){const i=Math.floor(rand()*N),sd=rand()<.5?-1:1,off=HW+2.6+Math.pow(rand(),2)*45,x=P.xs[i]-P.dz[i]*off*sd,z=P.zs[i]+P.dx[i]*off*sd;if(bridge[i]||tun[i]||fbm(x/22,z/22)<.47)continue;groundH(x,z,ret);if(ret.d<HW+2.3||ret.w!=null)continue;const y=meshH(x,z);if(refL!=null&&y<refL+1.4)continue;if(y>S.snow-300||hit(x,z,1.5))continue;per.bush.push([x,y,z])}
+    else for(let t=0,n=Math.min(pk(1200,2500,5000),Math.round(P.len*.45));t<n;t++){const i=Math.floor(rand()*N),sd=rand()<.5?-1:1,off=HW+2.6+Math.pow(rand(),2)*45,x=P.xs[i]-P.dz[i]*off*sd,z=P.zs[i]+P.dx[i]*off*sd;if(bridge[i]||tun[i]||fbm(x/22,z/22)<.47)continue;groundH(x,z,ret);if(ret.d<HW+2.3||ret.w!=null)continue;const y=meshH(x,z);if(refL!=null&&y<refL+1.4)continue;if(y>S.snow-300||hit(x,z,1.5))continue;per.bush.push([x,y,z])}
     const e=new THREE.Euler(),q=new THREE.Quaternion(),lm={},bTint=(await A.bark)?new THREE.Color(1,1,1):col('#7a6a58'),bm=new THREE.MeshStandardMaterial({map:barkT,color:bTint,roughness:.95}),I0=new THREE.Matrix4();
-    for(const kind in per){const L=per[kind];if(!L.length)continue;const at=atl[kind==='bush'?'broad':kind],nv=HQ?(kind==='bush'?2:3):2;lm[kind]=lm[kind]||R3.leafMaterial(at,kind==='bush'?.6:1,{a2c:HQ});
-      for(let v=0;v<nv;v++){const it=L.filter((_,k)=>k%nv===v);if(!it.length)continue;const T=R3.buildTree(kind,v+1+o.id.length,HQ?1:.45),im=R3.bakeImpostor(renderer,T,at,T.bark?barkT:null,bTint,HQ),pg=new THREE.PlaneGeometry(im.w,im.h);pg.translate(0,im.h/2-.4,0);
+    for(const kind in per){const L=per[kind];if(!L.length)continue;const at=atl[kind==='bush'?'broad':kind],nv=TQ===2&&kind!=='bush'?3:2;lm[kind]=lm[kind]||R3.leafMaterial(at,kind==='bush'?.6:1,{a2c:HQ});
+      for(let v=0;v<nv;v++){const it=L.filter((_,k)=>k%nv===v);if(!it.length)continue;const T=R3.buildTree(kind,v+1+o.id.length,pk(.45,.7,1)),im=R3.bakeImpostor(renderer,T,at,T.bark?barkT:null,bTint,HQ),pg=new THREE.PlaneGeometry(im.w,im.h);pg.translate(0,im.h/2-.4,0);
         const far=new THREE.InstancedMesh(pg,R3.impostorMaterial(im,near,{eye:tEye,a2c:HQ}),it.length);far.frustumCulled=false;far.receiveShadow=false;scene.add(far);
-        const V_={far,items:[],leaf:new THREE.InstancedMesh(T.leaf,lm[kind],HQ?160:40),bark:T.bark?new THREE.InstancedMesh(T.bark,bm,HQ?160:40):null,rt:im.rt};for(const m of[V_.leaf,V_.bark])if(m){m.count=0;m.frustumCulled=false;m.castShadow=true;m.receiveShadow=true;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m)}V_.leaf.setColorAt(0,new THREE.Color());
+        const V_={far,items:[],leaf:new THREE.InstancedMesh(T.leaf,lm[kind],pk(40,80,160)),bark:T.bark?new THREE.InstancedMesh(T.bark,bm,pk(40,80,160)):null,rt:im.rt};for(const m of[V_.leaf,V_.bark])if(m){m.count=0;m.frustumCulled=false;m.castShadow=true;m.receiveShadow=true;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(m)}V_.leaf.setColorAt(0,new THREE.Color());
         it.forEach((p,k)=>{const s=(kind==='bush'?.6:.72)+rand()*.62;q.setFromEuler(e.set((rand()-.5)*.05,rand()*6.28,(rand()-.5)*.05));const m=new THREE.Matrix4().compose(new THREE.Vector3(p[0],p[1]-.05,p[2]),q,new THREE.Vector3(s,s,s)),b=.62+rand()*.32,c=new THREE.Color(b*(.76+rand()*.22),b,b*(.78+rand()*.25));far.setMatrixAt(k,m);far.setColorAt(k,c);V_.items.push([m,c]);tX.push(p[0]);tZ.push(p[2]);T_.push([V_,k]);treeN++});}}}
-  const tIdx=new Idx(Float32Array.from(tX),Float32Array.from(tZ),40),tCap=HQ?120:40,tR=HQ?80:38;
+  const tIdx=new Idx(Float32Array.from(tX),Float32Array.from(tZ),40),tCap=pk(40,70,120),tR=pk(38,55,80);
   const pickTrees=(x,z)=>{if(Math.hypot(x-tEye.value.x,z-tEye.value.z)<4)return;const L=[];tIdx.each(x,z,tR,(q,d)=>L.push([d,q]));L.sort((a,b)=>a[0]-b[0]);near.value=L.length>tCap?L[tCap][0]:tR;tEye.value.set(x,0,z);const S_=new Set();for(const t of T_)if(!S_.has(t[0])){S_.add(t[0]);t[0].n=0}
     for(let k=0;k<Math.min(tCap,L.length);k++){const[V_,i]=T_[L[k][1]],[m,c]=V_.items[i];V_.leaf.setMatrixAt(V_.n,m);V_.leaf.setColorAt(V_.n,c);V_.bark&&V_.bark.setMatrixAt(V_.n,m);V_.n++}
     for(const V_ of S_){V_.leaf.count=V_.n;V_.leaf.instanceMatrix.needsUpdate=V_.leaf.instanceColor.needsUpdate=true;if(V_.bark){V_.bark.count=V_.n;V_.bark.instanceMatrix.needsUpdate=true}}};
   /* 풀: 카메라 둘레에 빽빽하게 */
-  const gRet={},grass=R3.grassField(HQ,TINT[0].clone().multiplyScalar(1.5),TINT[1].clone().multiplyScalar(1.15),(x,z)=>{const q=fine.near(x,z,90),d=q?q.d:99;if(d<HW+.75||(q&&(bridge[q.i]||tun[q.i])))return null;const pk=park(x,z),wd=wood(x,z);if(S.city&&!pk&&!wd)return null;const w=waterAt(x,z);if(w!=null)return null;const y=meshH(x,z);if(refL!=null&&y<refL+2.2)return null;if(y>S.snow-150||bIdx.inside(x,z,.6))return null;
+  const gRet={},grass=R3.grassField(TQ,TINT[0].clone().multiplyScalar(1.5),TINT[1].clone().multiplyScalar(1.15),(x,z)=>{const q=fine.near(x,z,90),d=q?q.d:99;if(d<HW+.75||(q&&(bridge[q.i]||tun[q.i])))return null;const pk=park(x,z),wd=wood(x,z);if(S.city&&!pk&&!wd)return null;const w=waterAt(x,z);if(w!=null)return null;const y=meshH(x,z);if(refL!=null&&y<refL+2.2)return null;if(y>S.snow-150||bIdx.inside(x,z,.6))return null;
     const v=fbm(x/60,z/60);return{y,k:(wd?.35:1)*clamp((d-HW-.6)/1.1,.2,1)*(.55+.45*sstep((vnoise(x/5,z/5)-.2)*2.2)),s:(d<HW+2.4?.5:.8)*(pk?.6:1)*(.55+.75*vnoise(x/9+5,z/9)),dry:clamp(S.dry*1.1+(v-.5)*.9,0,1)}});grass.mesh.layers.set(1);camera.layers.enable(1);scene.add(grass.mesh); // 풀은 물 반사에서 뺀다
   /* 가로등 */
   {const L=[];for(let i=0;i<N;i+=Math.round(36/STEP))if(S.city||bridge[i])for(const sd of[-1,1]){const off=HW+(S.city?3.2:1.2);L.push([P.xs[i]-P.dz[i]*off*sd,rh[i]+(S.city?.18:0),P.zs[i]+P.dx[i]*off*sd,Math.atan2(P.dz[i]*sd,-P.dx[i]*sd)])}
@@ -443,16 +445,16 @@ export async function createWorld(box,o){
   const CARS=S.cars,cars=[],carM=R3.carParts().map(([g,m,p])=>{const im=new THREE.InstancedMesh(g,m,CARS);im.frustumCulled=false;im.castShadow=true;im.userData.p=p;scene.add(im);return im});
   {const pal=['#c9ccce','#0d0f11','#5c0f10','#12304f','#e8e8e6','#3a3f45','#1d2023','#23402f'],cc=new THREE.Color();for(let k=0;k<CARS;k++){cars.push({s:rand()*P.len,v:(9+rand()*7)*(k%2?1:-1),lane:k%2?1:-1});for(const m of carM)if(m.userData.p)m.setColorAt(k,cc.set(pal[k%pal.length]))}}
   /* 자료 출처 */
-  const cred=document.createElement('div');cred.textContent=['© OpenStreetMap',sat&&'Sentinel-2 cloudless – s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), CC BY 4.0',hdr&&'Poly Haven (CC0)'].filter(Boolean).join(' · ');cred.style.cssText='position:absolute;left:8px;bottom:3px;font-size:9px;line-height:1.2;color:#fff;opacity:.55;text-shadow:0 0 3px #000;pointer-events:none;max-width:60%';if(MD||sat||hdr)box.appendChild(cred);
+  const cred=document.createElement('div');cred.textContent=['© OpenStreetMap',sat&&'Sentinel-2 cloudless – s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), CC BY 4.0',hdr&&'Poly Haven (CC0)'].filter(Boolean).join(' · ');cred.className='w3cred';cred.style.cssText='position:absolute;left:8px;bottom:3px;font-size:9px;line-height:1.2;color:#fff;opacity:.55;text-shadow:0 0 3px #000;pointer-events:none;max-width:60%';if(MD||sat||hdr)box.appendChild(cred);
   const side=S.left?-1:1;
   let composer=null;
   /* 영화 같은 색감: 대비·채도 살짝, 밝은 곳은 따뜻하게·어두운 곳은 푸르게, 가장자리 비네팅 */
   const GRADE={uniforms:{tDiffuse:{value:null},sat:{value:1.06},con:{value:1.04},vig:{value:.34}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:'uniform sampler2D tDiffuse;uniform float sat,con,vig;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);vec3 x=c.rgb;float l=dot(x,vec3(.2126,.7152,.0722));x=mix(vec3(l),x,sat);x=(x-.5)*con+.5;x+=vec3(.012,.005,-.01)*smoothstep(.4,1.,l)+vec3(-.008,.001,.01)*(1.-smoothstep(0.,.4,l));vec2 d=vUv-.5;x*=1.-dot(d,d)*vig;gl_FragColor=vec4(clamp(x,0.,1.),c.a);}'};
-  if(HQ){composer=new EffectComposer(renderer);composer.addPass(new R3.ScenePass(scene,camera,{sunDir,haze:haze||new THREE.Color(0,0,0),sunColor:sunCol,dens:haze?.000045:0}));composer.addPass(new UnrealBloomPass(new THREE.Vector2(box.clientWidth,box.clientHeight),.09,.5,1.6));composer.addPass(new OutputPass());composer.addPass(new ShaderPass(GRADE))}
+  if(POST){composer=new EffectComposer(renderer);composer.addPass(new R3.ScenePass(scene,camera,{sunDir,haze:haze||new THREE.Color(0,0,0),sunColor:sunCol,dens:haze?.000045:0}));composer.addPass(new UnrealBloomPass(new THREE.Vector2(box.clientWidth,box.clientHeight),.09,.5,1.6));composer.addPass(new OutputPass());composer.addPass(new ShaderPass(GRADE))}
   /* 나 · 다른 라이더 · 고스트 */
   const me=R3.makeRider(o.color||'#ff5a36');scene.add(me.g);me.g.rotation.order='YXZ';
-  const npcPal=['#2f80ff','#ffd166','#22c55e','#e11d74','#f4f4f4','#ff7a2f','#8b5cf6'],NPC=HQ?6:2,npcs=[];
+  const npcPal=['#2f80ff','#ffd166','#22c55e','#e11d74','#f4f4f4','#ff7a2f','#8b5cf6'],NPC=pk(2,4,6),npcs=[];
   for(let k=0;k<NPC;k++){const c=R3.makeRider(npcPal[k%npcPal.length]);c.g.rotation.order='YXZ';scene.add(c.g);npcs.push({...c,s:0,v:(6+rand()*3.2)*(k%3===2?-1:1),ph:rand()*6,init:false})}
   const ghosts=[];
   let view=o.view==='first'?'first':'third',camPos=new THREE.Vector3(),camInit=false;const CAM={back:3.9,up:1.8,ahead:7,lookY:1.15};
@@ -461,7 +463,7 @@ export async function createWorld(box,o){
   const poseAt=s=>{s=clamp(s,0,P.len-.01);const f=s/STEP,i=Math.floor(f),t=f-i,j=Math.min(N-1,i+1);return{x:lerp(P.xs[i],P.xs[j],t),z:lerp(P.zs[i],P.zs[j],t),y:lerp(rh[i],rh[j],t),dx:lerp(P.dx[i],P.dx[j],t),dz:lerp(P.dz[i],P.dz[j],t),i}};
   let dd=null,last=0,raf=0,dead=false,warm=1,wTick=0,phase=0,roll=0,first=true;const camQ=new THREE.Quaternion(),tmpM=new THREE.Matrix4(),up=new THREE.Vector3(0,1,0),eye=new THREE.Vector3(),look=new THREE.Vector3(),cm=new THREE.Matrix4(),cq=new THREE.Quaternion(),zAx=new THREE.Vector3(0,0,1),rq=new THREE.Quaternion();
   function frame(ts){if(dead)return;raf=requestAnimationFrame(frame);const st=o.getState();if(!st){api.dispose();return}
-    const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;if(dd==null)dd=st.dist;dd+=(st.paused?0:st.spd)/3600*dt;dd+=(st.dist-dd)*(Math.abs(st.dist-dd)>.3?1:.04);
+    const rd=(ts-(last||ts))/1000,dt=Math.min(.1,rd);last=ts;if(dd==null)dd=st.dist;dd+=(st.paused?0:st.spd)/3600*dt;dd+=(st.dist-dd)*(Math.abs(st.dist-dd)>.3?1:.04);
     const km=o.km,fr=(((dd%km)+km)%km/km+api.gl.off)%1,s=fr*P.len,p=poseAt(s),q=poseAt(s+22),lat=(HW-1.3)*side;
     phase+=(st.paused?0:(st.cad||0))/60*Math.PI*2*dt;
     const turn=Math.atan2(p.dx*q.dz-p.dz*q.dx,p.dx*q.dx+p.dz*q.dz);roll=lerp(roll,clamp(-turn*(st.spd||0)*.02,-.12,.12),1-Math.exp(-dt*3));
@@ -471,9 +473,10 @@ export async function createWorld(box,o){
       const b=poseAt(s-CAM.back);eye.set(b.x-b.dz*lat*.8,Math.max(b.y,p.y-1)+CAM.up,b.z+b.dx*lat*.8);look.set(p.x-p.dz*lat+p.dx*CAM.ahead,p.y+CAM.lookY,p.z+p.dx*lat+p.dz*CAM.ahead);
       if(!camInit||camPos.distanceTo(eye)>40){camPos.copy(eye);camInit=true;first=true}else camPos.lerp(eye,1-Math.exp(-dt*6));eye.copy(camPos)}
     else{eye.set(p.x-p.dz*lat+Math.sin(phase)*.025,p.y+1.55+Math.abs(Math.sin(phase))*.025,p.z+p.dx*lat);look.set(q.x-q.dz*lat,q.y+1.25,q.z+q.dx*lat);camInit=false}
+    if(o.inset){if(insN++%25===0)insT=o.inset()||0;if(Math.abs(insT-ins)>.5){ins=lerp(ins,insT,1-Math.exp(-dt*6));const c=renderer.domElement,w=c.clientWidth||innerWidth,h=c.clientHeight||innerHeight;camera.setViewOffset(w,h,0,ins,w,h)}else if(insT===0&&camera.view&&camera.view.enabled)camera.clearViewOffset()}
     camera.position.copy(eye);cm.lookAt(eye,look,up);cq.setFromRotationMatrix(cm);cq.multiply(rq.setFromAxisAngle(zAx,view==='third'?roll*.4:roll));
     if(first){camQ.copy(cq);first=false}else camQ.slerp(cq,1-Math.exp(-dt*5));camera.quaternion.copy(camQ);    
-    aimSun(eye.x+p.dx*SR*.6,p.y,eye.z+p.dz*SR*.6);R3.wind.value+=dt;pickTrees(eye.x,eye.z);if(++wTick>=40&&waters.length){wTick=0;wNear=false;for(let r=40;r<=640&&!wNear;r*=2)for(let k=0;k<10;k++)if(waterAt(eye.x+Math.cos(k*.63)*r,eye.z+Math.sin(k*.63)*r)!=null){wNear=true;break}}grass.update(eye.x+p.dx*(HQ?22:12),eye.z+p.dz*(HQ?22:12),warm-->0?400:6);
+    aimSun(eye.x+p.dx*SR*.6,p.y,eye.z+p.dz*SR*.6);R3.wind.value+=dt;pickTrees(eye.x,eye.z);if(++wTick>=40&&waters.length){wTick=0;wNear=false;for(let r=40;r<=640&&!wNear;r*=2)for(let k=0;k<10;k++)if(waterAt(eye.x+Math.cos(k*.63)*r,eye.z+Math.sin(k*.63)*r)!=null){wNear=true;break}}grass.update(eye.x+p.dx*pk(12,16,22),eye.z+p.dz*pk(12,16,22),warm-->0?400:6);
     /* 다른 라이더: 같은 방향은 바깥 차선, 반대 방향은 맞은편 */
     for(const c of npcs){if(!c.init||Math.abs(c.s-s)>520||c.s<2||c.s>P.len-2){c.s=clamp(s+(c.v>0?1:-1)*(c.init?1:.4)*(rand()<.5?-1:1)*(140+rand()*300),3,P.len-3);c.init=true}
       c.s+=c.v*dt;c.ph+=Math.abs(c.v)/2.1*dt*1.6;const pl=(c.v>0?1:-1)*Math.max(HW-.6,1.6)*side;
@@ -486,20 +489,23 @@ export async function createWorld(box,o){
       const cp=poseAt(c.s),lo=(c.lane>0?Math.max(.2,HW/2-.9):-HW/2)*side,yaw=Math.atan2(cp.dx*(c.v>0?1:-1),cp.dz*(c.v>0?1:-1));tmpM.makeRotationY(yaw);tmpM.setPosition(cp.x-cp.dz*lo,cp.y+.08,cp.z+cp.dx*lo);for(const m of carM)m.setMatrixAt(k,tmpM)}
     for(const m of carM)m.instanceMatrix.needsUpdate=true;
     /* 느린 기기에서는 그림자·해상도·풀을 단계적으로 줄여 부드러움을 지킨다 */
-    if(dt>.012&&dt<.09){fAvg=lerp(fAvg,dt,.03);if(++fN>150&&fAvg>.03&&lod<3){lod++;fN=0;fAvg=.02;if(lod===1){renderer.setPixelRatio(Math.min(1,devicePixelRatio||1));onResize()}else if(lod===2){grass.mesh.count=Math.floor(grass.mesh.count*.5);sunL.shadow.autoUpdate=false}else{renderer.setPixelRatio(.75);onResize()}}}
-    if(lod>1&&(fShadow=!fShadow))sunL.shadow.needsUpdate=true;
+    if(rd>.004&&rd<.35){fAvg=lerp(fAvg,rd,.04);fT+=rd;if(fT>5&&fAvg>.037&&lod<EASE.length){EASE[lod++]();fT=-1;fAvg=.02}}
+    if(half&&(fShadow=!fShadow))sunL.shadow.needsUpdate=true;
     composer?composer.render(dt):renderer.render(scene,camera)}
-  let fAvg=.016,fN=0,lod=0,fShadow=false;
-  const onResize=()=>{const w=box.clientWidth||innerWidth,h=box.clientHeight||innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h)}};
+  let ins=0,insT=0,insN=0,fAvg=.016,fT=-4,lod=0,fShadow=false,half=false;
+  const pr=v=>{renderer.setPixelRatio(Math.min(v,devicePixelRatio||1));onResize()};
+  const EASE=[...(touch&&POST?[()=>{composer.dispose();composer=null;api.gl.composer=null;scene.fog=fogM}]:[]),...(renderer.getPixelRatio()>1?[()=>pr(1)]:[]),()=>{grass.mesh.count=Math.floor(grass.mesh.count*.5);sunL.shadow.autoUpdate=false;half=true},()=>pr(.75)];
+  renderer.domElement.addEventListener('webglcontextlost',()=>{if(!dead&&o.onLost)o.onLost()});
+  const onResize=()=>{const w=box.clientWidth||innerWidth,h=box.clientHeight||innerHeight;renderer.setSize(w,h);camera.aspect=w/h;insN=0;ins=1e-3;camera.clearViewOffset();camera.updateProjectionMatrix();if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h)}};
   addEventListener('resize',onResize);
   const gH=smooth(rh,8); // 경사 계산용으로 한 번 더 고른 도로 높이
   const api={
-    info:{len:Math.round(P.len),dem:hasDem,map:!!MD,buildings:bIdxX.length,trees:treeN,photo:!!hdr,sat:!!sat,bSrc,sea:seaL,lake:lakeL==null?null:Math.round(lakeL*10)/10,bridges:bridge.reduce((a,b)=>a+b,0)*STEP,tunnels:tSpans.map(([a,b])=>[+(a/N).toFixed(3),+(b/N).toFixed(3)])},
+    info:{tq:TQ,post:POST,len:Math.round(P.len),dem:hasDem,map:!!MD,buildings:bIdxX.length,trees:treeN,photo:!!hdr,sat:!!sat,bSrc,sea:seaL,lake:lakeL==null?null:Math.round(lakeL*10)/10,bridges:bridge.reduce((a,b)=>a+b,0)*STEP,tunnels:tSpans.map(([a,b])=>[+(a/N).toFixed(3),+(b/N).toFixed(3)])},
     // 실제 도로 경사(%): 앞뒤 40m씩, 다리 진입로·DEM 잡음을 줄여 −12~15%로 제한
     gradeAt:fr=>{const i=Math.round(clamp(fr,0,1)*(N-1)),a=Math.max(0,i-10),b=Math.min(N-1,i+10);return b>a?clamp((gH[b]-gH[a])/((b-a)*STEP)*100,-12,15):0},
     // 고도 그래프용: 경로를 n등분한 지점의 높이(m)
     profile:n=>Array.from({length:n+1},(_,k)=>Math.round(gH[Math.round(k/n*(N-1))]*10)/10),
-    gl:{renderer,scene,camera,composer,off:0}, // 개발 확인용
+    gl:{renderer,scene,camera,composer,off:0,get lod(){return lod}}, // 개발 확인용
     // 시점: 'third'(내 라이더 뒤에서) · 'first'(라이더 눈높이)
     get view(){return view},setView(v){view=v==='first'?'first':'third'},
     dispose(){if(dead)return;dead=true;cancelAnimationFrame(raf);removeEventListener('resize',onResize);scene.traverse(x=>{x.geometry&&x.geometry.dispose();if(x.material){for(const m of[].concat(x.material)){for(const k in m)if(m[k]&&m[k].isTexture)m[k].dispose();m.dispose()}}});envRT&&envRT.dispose();pm&&pm.dispose();for(const t of new Set(T_.map(t=>t[0])))t.rt.forEach(x=>x.dispose());composer&&composer.dispose();renderer.dispose();renderer.domElement.remove();cred.remove()}

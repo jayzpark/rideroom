@@ -234,6 +234,8 @@ input[type=checkbox]{width:22px;height:22px}
         <button data-s="video" aria-pressed="false">내 영상 파일</button>
         <button data-s="anim" aria-pressed="false">간단 애니메이션</button>
       </div>
+      <div id="s-qrow" style="margin-top:12px"><div style="font-size:13px;font-weight:600;margin-bottom:6px">3D 화질</div>
+        <div class="seg" id="s-q"><button data-q="auto">자동</button><button data-q="high">선명하게</button><button data-q="smooth">부드럽게</button></div><p class="note" id="s-qnote"></p></div>
       <p class="note" id="s-scnnote"></p>
       <div id="s-mapopt" class="hide" style="display:grid;gap:8px;margin-top:10px">
         <div class="seg" id="o-mapk"></div>
@@ -635,6 +637,65 @@ input[type=checkbox]:checked{background:var(--tint) url("data:image/svg+xml,%3Cs
   .crs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.crs .sw{height:92px}.crs .tx b{font-size:14px}
   .stat4{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* 휴대폰 주행 화면: 겹치지 않는 작은 계기판 (세로 · 가로) */
+.hud{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+@media(max-width:600px),(max-height:500px){
+  #ride .hud{gap:6px;padding:8px max(8px,env(safe-area-inset-right,0px)) 8px max(8px,env(safe-area-inset-left,0px))}
+  #ride .top{padding-top:max(8px,env(safe-area-inset-top,0px));flex-wrap:nowrap}
+  #ride .bot{left:0;right:0;max-width:none;align-items:stretch;padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
+  #ride.hm .bot{left:0;max-width:none;align-items:stretch;padding:8px 8px calc(30px + env(safe-area-inset-bottom,0px))}#ride.hm .sim{width:auto}#ride.hm #r-voice,#ride.hm #r-full{display:block!important}
+  #ride .glass{border-radius:16px}
+  #ride .top>.glass:first-child{width:auto!important;min-width:0;padding:8px 12px}
+  #ride #r-time{font-size:30px!important}
+  #ride #r-who{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #ride #r-crs{font-size:12px!important;margin-top:2px!important}
+  #ride #r-elev,#ride #r-kom,#ride #r-seg,#ride #r-minit{display:none!important}
+  #ride .tgt{padding:8px 12px;gap:5px;font-size:13px;min-width:0;max-width:none}
+  #ride .tgt>div:last-child{display:flex;font-size:11px!important}
+  #ride .lane{height:12px}#ride .tgt .me{top:-4px;height:20px}
+  #ride .ghost{min-width:0;width:150px;padding:8px 10px;font-size:12px}#ride .gr div{font-size:12px}
+  #ride .top>div:last-child>.glass:last-child{padding:4px 6px!important}
+  #ride #r-mini{width:104px!important;height:68px!important}
+  #ride .sim{width:auto;padding:6px 12px;gap:2px 14px}
+  #ride .sim>div:first-child span{display:none}#ride .sim>div:first-child b{font-size:11px!important;padding:0 8px!important}
+  #ride .sim label{font-size:12px;gap:0;grid-template-columns:1fr auto}#ride .sim input{grid-column:1/-1;height:28px}
+  #ride .tiles{padding:6px 4px}
+  #ride .tile{padding:2px 10px}#ride .tile span{font-size:11px}#ride .tile b{font-size:28px}#ride .tile small{display:block;font-size:10px;white-space:nowrap;overflow:hidden}
+  #ride .ctl{gap:6px;flex-wrap:nowrap}
+  #ride .ctl>button{flex:1 1 0;min-width:0;min-height:44px;padding:4px 4px;font-size:12px;white-space:nowrap}
+  #ride .adj{margin:0;padding:3px 5px!important}#ride .adj button,#ride.hm .adj button{flex:0 0 40px;width:40px;min-height:40px;font-size:20px}#ride .adj span,#ride.hm .adj span{min-width:0;flex:1;font-size:12px;white-space:nowrap}
+  #ride #r-mis,#ride.hm #r-mis{top:150px;bottom:auto;padding:8px 12px;font-size:13px}
+  #ride .w3cred{max-width:none!important;right:8px;font-size:8px!important}
+  #ride #r-hudmin{bottom:calc(30px + env(safe-area-inset-bottom,0px))!important}
+  #ride.hm .sim,#ride.hm .top>div:last-child>.glass:last-child,#ride.hm .tgt>div:last-child,#ride.hm .tile small{display:none}
+}
+/* 태블릿 · PC: 체험용 패널은 작게, 단추는 한 줄로 */
+@media(min-width:601px) and (min-height:501px){
+  #ride .bot{padding-bottom:26px;gap:8px}
+  #ride .sim{align-self:flex-start;width:min(640px,100%);padding:8px 14px;gap:2px 18px}#ride .sim>div:first-child b{font-size:12px!important}#ride .sim>div:first-child span{font-size:12px!important}
+  #ride .sim label{grid-template-columns:1fr auto;font-size:13px}#ride .sim input{grid-column:1/-1;height:28px}
+  #ride.hm .sim{align-self:flex-end}
+}
+@media(min-width:601px) and (max-width:900px) and (min-height:501px){#ride .ctl{flex-wrap:nowrap;gap:6px}#ride .ctl>button{padding:8px 10px;font-size:14px;white-space:nowrap}#ride .adj span{min-width:90px}}
+@media(min-width:601px) and (min-height:501px) and (max-height:860px){#ride:not(.hm) .tile b{font-size:42px}#ride:not(.hm) .tiles{padding:6px}}
+/* 세로로 든 휴대폰 */
+@media(max-width:600px){
+  #ride .top{flex-wrap:wrap}#ride .top>.glass:first-child{order:1;flex:1 1 0}#ride .top>div:last-child{order:2}#ride .tgt,#ride.hm .tgt{order:3;flex:1 0 100%}
+  #ride .tiles,#ride.hm .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.tile:nth-child(4){border-left:0}
+  #ride .ctl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  #ride .adj{grid-column:1/3;order:1;justify-content:space-between}#ride #r-pause{order:2}#ride #r-end{order:3}#ride #r-view{order:4}#ride #r-hud{order:5}#ride #r-voice{order:6}#ride #r-full{order:7}#ride #r-ad{order:8;grid-column:1/-1}
+  #ride.hm #r-voice,#ride.hm #r-full{display:block!important}
+}
+/* 가로로 든 휴대폰 */
+@media(max-height:500px) and (min-width:601px){
+  #ride .top>.glass:first-child{flex:0 1 210px}#ride .tgt,#ride.hm .tgt{flex:0 1 330px}
+  #ride .bot{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+  #ride .tiles,#ride.hm .tiles{order:1;grid-template-columns:repeat(6,minmax(0,1fr));grid-column:1}#ride .sim{order:2;grid-column:2;align-content:center}#ride .sim>div:first-child{display:none!important}
+  #ride .sim.hide+.tiles,#ride.hm .tiles{grid-column:1/-1}#ride .tile{padding:0 8px}#ride .tile b{font-size:22px}
+  #ride .ctl{order:3;grid-column:1/-1}#ride .ctl>button{min-height:40px}
+  #ride #r-mis,#ride.hm #r-mis{top:92px}
+  .banner{font-size:26px}
+}
 </style>
 <script>
 {
@@ -648,7 +709,7 @@ const VST0={szy4ogthGlk:56,'0c90mvKGstc':60,TMPmrStItj8:5,'Oa0nK-RY5dg':8,WC7DzH
 const hSel=new Set();let vst={...VST0};
 let riders=JSON.parse(JSON.stringify(DEF)), rides=[], db=null, cur='r1', woSel='end', scn='anim', histF='all', cSel='jeju', cCat='coast', vids={}, cust={}, myWO=[], bRows=null;
 const DEV={name:'이고진 906R',type:'좌식(리컴번트) · 드럼 마그네틱 14단계',levels:14};
-const OPT_DEF={mapk:'free',dif:'n',tm:'erg',vm:'var',gh:'op',voice:true,beep:true,mis:true,quiet:false,rc:true,spd:'pow'};
+const OPT_DEF={mapk:'free',dif:'n',tm:'erg',vm:'var',gh:'op',voice:true,beep:true,mis:true,quiet:false,rc:true,spd:'pow',q:'auto'};
 let opt={...OPT_DEF};try{Object.assign(opt,JSON.parse(localStorage.getItem('rideroom-opt')||'{}'))}catch(e){}
 const saveOpt=()=>{try{localStorage.setItem('rideroom-opt',JSON.stringify(opt))}catch(e){}};
 const other=k=>k==='r1'?'r2':'r1';
@@ -1026,7 +1087,8 @@ function ytNote(){const n=$('#s-scnnote');if(!n)return;
   else if(scn==='video')n.textContent='태블릿에 저장한 1인칭 주행 영상(MP4)을 고르세요.';
   else{const v=selV(coById(cSel));n.innerHTML=!v?'이 코스에 고른 유튜브 영상이 없어요. 위 코스에서 영상을 골라 주세요.':YTok===true?'고른 유튜브 영상으로 달려요 (소리 끔).':YTok===false?'<span style="color:var(--a)">이 화면에서는 유튜브 재생이 막혀 있어요.</span> 웹 주소(GitHub 등)로 연 독립 실행 버전에서 재생되고, 여기서는 코스 애니메이션으로 대신 달려요.':'유튜브 연결 확인 중…'}}
 function autoScn(){if(scnTouched)return;setScn('world')}
-function setScn(v){scn=v;$$('#s-scn button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===v));$('#s-vid').classList.toggle('hide',v!=='video');$('#s-refrow').classList.toggle('hide',v==='anim'||v==='map'||v==='world');const sv=selV(coById(cSel));if(v==='yt')$('#s-ref').value=(sv&&sv[2])||22;ytNote()}
+function setQ(v){opt.q=v;saveOpt();$$('#s-q button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===v));$('#s-qnote').textContent={auto:'기기에 맞춰 화질을 골라요. 주행 중 느려지면 스스로 낮춰요.',high:'빛 번짐·음영·물 반사까지 켜요. 배터리를 더 쓰고, 느려지면 스스로 낮춰요.',smooth:'화면이 끊기거나 기기가 뜨거울 때 골라요.'}[v]}
+function setScn(v){scn=v;$('#s-qrow').classList.toggle('hide',v!=='world');setQ(['auto','high','smooth'].includes(opt.q)?opt.q:'auto');$$('#s-scn button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===v));$('#s-vid').classList.toggle('hide',v!=='video');$('#s-refrow').classList.toggle('hide',v==='anim'||v==='map'||v==='world');const sv=selV(coById(cSel));if(v==='yt')$('#s-ref').value=(sv&&sv[2])||22;ytNote()}
 
 let pvP=null,pvId=null,pvT=0;
 function openPV(id){if(YTok!==true)return;pvId=id;$('#pv').classList.remove('hide');$('#pvy').outerHTML='<div id="pvy"></div>';const st=vst[id]||0;
@@ -1139,8 +1201,10 @@ let W3=null;
 async function startWorld(C,onFail){
   const box=$('#w3d');box.innerHTML='';box.classList.remove('hide');
   try{const R=await fetchRoute(C);if(!S)return;
-    const mod=await import(/github\.io$/.test(location.hostname)?'./world3d.js?v=20261223':'./world3d.js');if(!S)return;
-    const w=await mod.createWorld(box,{id:C.id,cat:C.cat,pts:R.pts,km:C.km,color:HEX[S.rid],view:opt.view||'third',onMsg:m=>{if(S)banner(m,4000)},
+    const mod=await import(/github\.io$/.test(location.hostname)?'./world3d.js?v=20261225':'./world3d.js');if(!S)return;
+    const w=await mod.createWorld(box,{id:C.id,cat:C.cat,pts:R.pts,km:C.km,color:HEX[S.rid],view:opt.view||'third',quality:S.low?'smooth':opt.q,
+      /* 휴대폰: 위아래 계기판이 가린 만큼 풍경을 옮겨 라이더가 빈 곳에 보이게 */
+      inset:()=>{const t=$('#ride .hud.top').getBoundingClientRect(),b=$('#ride .hud.bot').getBoundingClientRect();const wide=innerWidth>innerHeight;return b.height?Math.max(0,Math.min(innerHeight*.28,wide?(innerHeight-b.top)*.55-t.height*.15:(innerHeight-b.top-t.bottom)/2)):0},onLost:()=>{if(S&&!S.low){S.low=true;banner('기기에 맞게 화질을 낮춰 다시 불러와요',4000);stopWorld();startWorld(C,onFail)}},onMsg:m=>{if(S)banner(m,4000)},
       getState:()=>S?{dist:S.dist,spd:curSpd,paused:S.paused,cad:S.sim?+$('#r-cad').value:live.cad,ghosts:(S.ghosts||[]).map(g=>g.unit==='km'?{d:gVal(g,S.t),color:g.color}:{d:null})}:null});
     if(!S||S.co!==C){w.dispose();return}
     W3=w;$('#r-view').classList.remove('hide');setViewBtn();if(w.info.dem){S.real=w;S.elev=w.profile(120);drawElev()} // 실제 지형 고도로 경사·속도·고도 그래프
@@ -1156,7 +1220,7 @@ function updRideMini(){if(!S||!S.mP)return;const f=(S.dist%S.co.km)/S.co.km,c=S.
 /* ---------- 물리 ---------- */
 const CRR=.004,CDA=.32,RHO=1.2;
 const powFromV=(v,m,g=0)=>{const th=Math.atan(g/100);return v*(m*9.81*(CRR*Math.cos(th)+Math.sin(th))+.5*RHO*CDA*v*v)};
-function vFromPow(p,m,g=0){if(p<=0)return 0;const th=Math.atan(g/100),k=m*9.81*(CRR*Math.cos(th)+Math.sin(th));let v=6;for(let i=0;i<30;i++){const f=v*(k+.5*RHO*CDA*v*v)-p,d=k+1.5*RHO*CDA*v*v;v-=f/(Math.abs(d)<.1?.1:d);if(v<.3)v=.3;if(v>30)v=30}return v*3.6}
+function vFromPow(p,m,g=0){if(p<=0)return 0;const th=Math.atan(g/100),k=m*9.81*(CRR*Math.cos(th)+Math.sin(th));let a=.3,b=30;for(let i=0;i<24;i++){const v=(a+b)/2;if(v*(k+.5*RHO*CDA*v*v)<p)a=v;else b=v}return(a+b)/2*3.6} // 이분법: 내리막에서도 항상 맞는 속도로 수렴
 async function setGrade(g){if(!BT.cp||BT.fail[17])return;const x=Math.round(g*100);try{await BT.cp.writeValue(Uint8Array.of(0x11,0,0,x&255,(x>>8)&255,40,51))}catch(e){}}
 
 /* ---------- 풍경 ---------- */
@@ -1258,7 +1322,7 @@ function startRide(k,woId){
   $('#r-pause').textContent='일시정지';adjLabel();
   banner(msg||C.name+(w.seg.length?' · '+w.name:'')+' 출발!');
   say(`${C.name}${w.seg.length?', '+w.name:''}. 출발합니다!`);beep(660,.15);setTimeout(()=>beep(990,.25),200);
-  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>wake=l).catch(()=>{})}catch(e){}
+  keepAwake();try{history.pushState({ride:1},'')}catch(e){}
   clearInterval(tick);tick=setInterval(step,1000);step(true);
 }
 const g0unit=()=>S.ghosts.some(g=>g.unit==='pts')?'점수':'km';
@@ -1400,7 +1464,12 @@ async function finish(){
   const nb=badgeSet(k).filter(b=>!before.includes(b));nb.forEach(b=>A.push(['새 배지 · '+b,'획득',BADGES.find(x=>x[0]===b)[1],'#1b9d93']));
   report(r,A,xpB);
 }
-function closeRide(){clearInterval(tick);adMode(false);stopMap();stopWorld();if(ytP){try{ytP.destroy()}catch(e){}ytP=null;$('#ytw').innerHTML='<div id="yt"></div>'}$('#ytw').classList.add('hide');cancelAnimationFrame(raf);vd.pause();if(vd.src)URL.revokeObjectURL(vd.src);vd.removeAttribute('src');try{speechSynthesis.cancel()}catch(e){}if(BT.cp)setERG(0).catch(()=>{});S=null;curSpd=0;$('#ride').classList.add('hide');document.body.style.overflow='';try{wake&&wake.release()}catch(e){}if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});render()}
+/* 주행 중 화면 꺼짐 방지: 다른 앱에 다녀오면 풀리므로 돌아올 때 다시 건다 */
+function keepAwake(){try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>{if(S)wake=l;else l.release()}).catch(()=>{})}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(S&&document.visibilityState==='visible')keepAwake()});
+/* 안드로이드 뒤로 버튼: 주행을 날리지 않고 종료할지 물어본다 */
+addEventListener('popstate',()=>{if(!S)return;try{history.pushState({ride:1},'')}catch(e){}if($('#dlg').classList.contains('hide'))endRide()});
+function closeRide(){clearInterval(tick);adMode(false);stopMap();stopWorld();if(ytP){try{ytP.destroy()}catch(e){}ytP=null;$('#ytw').innerHTML='<div id="yt"></div>'}$('#ytw').classList.add('hide');cancelAnimationFrame(raf);vd.pause();if(vd.src)URL.revokeObjectURL(vd.src);vd.removeAttribute('src');try{speechSynthesis.cancel()}catch(e){}if(BT.cp)setERG(0).catch(()=>{});S=null;curSpd=0;try{if(history.state&&history.state.ride)history.back()}catch(e){}$('#ride').classList.add('hide');document.body.style.overflow='';try{wake&&wake.release()}catch(e){}if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});render()}
 
 /* ---------- 리포트 ---------- */
 let lastRep=null;
@@ -1499,7 +1568,7 @@ $('#vc-st').onclick=async()=>{if(!ytP)return banner('내 영상 파일은 시작
 $('#r-up').onclick=()=>adjust(1);$('#r-dn').onclick=()=>adjust(-1);
 $('#r-voice').onclick=()=>{if(!S)return;S.voice=!S.voice;opt.voice=S.voice;saveOpt();$('#r-voice').textContent=S.voice?'음성 켬':'음성 끔';if(!S.voice)try{speechSynthesis.cancel()}catch(e){}};
 $('#r-pause').onclick=()=>{if(!S)return;S.paused=!S.paused;$('#r-pause').textContent=S.paused?'계속':'일시정지';banner(S.paused?'일시정지':'다시 출발!');say(S.paused?'일시정지':'다시 출발')};
-$('#r-view').onclick=toggleView;
+$('#r-view').onclick=toggleView;$$('#s-q button').forEach(b=>b.onclick=()=>setQ(b.dataset.q));
 $('#r-full').onclick=()=>{const el=$('#ride');try{document.fullscreenElement?document.exitFullscreen():(el.requestFullscreen||el.webkitRequestFullscreen).call(el).catch(()=>{})}catch(e){}};
 $('#rp-close').onclick=()=>{$('#rep').classList.add('hide');document.body.style.overflow='';show('home')};
 addEventListener('resize',()=>{if(S&&!cv.classList.contains('hide'))sizeCv()});
